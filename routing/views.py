@@ -1,7 +1,4 @@
-from django.shortcuts import render
 import traceback
-# Create your views here.
-from decimal import Decimal
 
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
@@ -14,6 +11,8 @@ from .optimization import (
     get_station_route_position,
     optimize_fuel_stops,
 )
+
+from stations.models import FuelStation
 from stations.services import match_fuel_station
 
 
@@ -36,11 +35,18 @@ def optimize_route(request):
         segments = get_route_segments(route["geometry"])
         places = find_fuel_places(route)
 
+        # Load fuel stations once instead of querying for every place.
+        candidate_stations = list(FuelStation.objects.all())
+
         matched = {}
 
         for place in places:
             properties = place["properties"]
-            station = match_fuel_station(properties)
+
+            station = match_fuel_station(
+                properties,
+                candidates=candidate_stations,
+            )
 
             if not station:
                 continue
@@ -141,6 +147,11 @@ def optimize_route(request):
         traceback.print_exc()
 
         return Response(
-            {"error": "An external routing or fuel service failed. Please try again."},
+            {
+                "error": (
+                    "An external routing or fuel service failed. "
+                    "Please try again."
+                )
+            },
             status=status.HTTP_502_BAD_GATEWAY,
         )

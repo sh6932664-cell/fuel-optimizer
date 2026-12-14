@@ -33,7 +33,7 @@ The application uses Geoapify for geocoding, routing, and fuel station discovery
 
 Clone the repository:
 
-    git clone YOUR_GITHUB_REPOSITORY_URL
+    git clone https://github.com/sh6932664-cell/fuel-optimizer.git
     cd fuel_optimizer
 
 Create and activate a virtual environment:

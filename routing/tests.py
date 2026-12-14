@@ -168,7 +168,7 @@ class FuelOptimizationTests(SimpleTestCase):
                 stations=stations,
             )
 
-class OptimizeRouteAPITests(SimpleTestCase):
+class OptimizeRouteAPITests(TestCase):
 
     def setUp(self):
         self.client = APIClient()
@@ -294,3 +294,53 @@ class FuelStationMatchingTests(TestCase):
         result = match_fuel_station(place)
 
         self.assertIsNone(result)
+
+class RouteCachingTests(SimpleTestCase):
+    def setUp(self):
+        from routing.services import calculate_route
+        self.calculate_route = calculate_route
+        self.calculate_route.cache_clear()
+
+    def tearDown(self):
+        self.calculate_route.cache_clear()
+
+    @patch("routing.services.requests.get")
+    @patch("routing.services.geocode_address")
+    def test_repeated_route_uses_cache(
+        self, mock_geocode, mock_request
+    ):
+        mock_geocode.side_effect = [
+            {"latitude": 40.7128, "longitude": -74.0060},
+            {"latitude": 39.9526, "longitude": -75.1652},
+        ]
+
+        mock_response = mock_request.return_value
+        mock_response.json.return_value = {
+            "features": [{
+                "properties": {
+                    "distance": 100,
+                    "time": 6000,
+                },
+                "geometry": {
+                    "type": "LineString",
+                    "coordinates": [
+                        [-74.0060, 40.7128],
+                        [-75.1652, 39.9526],
+                    ],
+                },
+            }]
+        }
+
+        first_result = self.calculate_route(
+            "New York, NY, USA",
+            "Philadelphia, PA, USA",
+        )
+
+        second_result = self.calculate_route(
+            "New York, NY, USA",
+            "Philadelphia, PA, USA",
+        )
+
+        self.assertEqual(first_result, second_result)
+        mock_request.assert_called_once()
+        mock_geocode.assert_called()

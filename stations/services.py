@@ -4,6 +4,9 @@ from stations.models import FuelStation
 
 
 def normalize_name(value):
+    if value is None:
+        return ""
+    value = str(value)
     return "".join(
         char for char in value.casefold()
         if char.isalnum()
@@ -11,7 +14,9 @@ def normalize_name(value):
 
 
 def normalize_city(value):
-    value = value.casefold().strip()
+    if value is None:
+        return ""
+    value = str(value).casefold().strip()
     value = re.sub(r"\s+township$", "", value)
     return normalize_name(value)
 
@@ -36,7 +41,7 @@ def extract_roads(value):
     return roads
 
 
-def match_fuel_station(place):
+def match_fuel_station(place, candidates=None):
     name = place.get("name") or ""
     city = place.get("city") or ""
     state = place.get("state_code") or ""
@@ -49,13 +54,17 @@ def match_fuel_station(place):
     place_city = normalize_city(city)
     place_roads = extract_roads(street)
 
-    candidates = FuelStation.objects.filter(
-        state__iexact=state,
-    )
+    if candidates is None:
+        candidates = FuelStation.objects.filter(
+            state__iexact=state
+        )
 
     matches = []
 
     for station in candidates:
+        if str(station.state).casefold() != str(state).casefold():
+            continue
+
         if normalize_city(station.city) != place_city:
             continue
 
@@ -67,12 +76,8 @@ def match_fuel_station(place):
         exact_name = place_name == station_name
 
         related_name = (
-            len(place_name) >= 5
-            and len(station_name) >= 5
-            and (
-                place_name in station_name
-                or station_name in place_name
-            )
+            len(place_name) >= 2
+            and station_name.startswith(place_name)
         )
 
         if not exact_name and not related_name:
@@ -83,8 +88,6 @@ def match_fuel_station(place):
         if place_roads and station_roads:
             if not place_roads.intersection(station_roads):
                 continue
-        elif not exact_name:
-            continue
 
         score = 100 if exact_name else 80
 
@@ -96,7 +99,9 @@ def match_fuel_station(place):
     if not matches:
         return None
 
-    highest_score = max(score for score, station in matches)
+    highest_score = max(
+        score for score, station in matches
+    )
 
     best_matches = [
         station
