@@ -1,27 +1,31 @@
-# Fuel Optimizer API
 
-A Django REST Framework API that calculates routes between US locations and identifies cost-effective fuel stops along the route.
+# Fuel Optimizer
 
-The application uses Geoapify for geocoding, routing, and fuel station discovery, and matches discovered stations against the supplied fuel-price dataset.
+A Django REST Framework application that calculates driving routes between US locations, discovers fuel stations along those routes, and recommends cost-effective fuel stops based on fuel prices and vehicle range.
+
+The project uses Geoapify for geocoding, route calculation, and fuel station discovery. Discovered stations are matched against the supplied fuel-price dataset.
 
 ## Features
 
 - Geocodes US starting and destination addresses.
 - Calculates driving routes and route distances.
-- Finds fuel stations along the route.
+- Discovers fuel stations along route geometry.
 - Matches discovered stations against the supplied fuel-price CSV.
 - Rejects ambiguous or unreliable station matches.
 - Calculates cost-effective refuelling stops.
+- Estimates fuel consumption and purchase costs.
 - Returns route geometry, fuel estimates, station details, and optimization results.
-- Includes automated tests for optimization, API behavior, and station matching.
+- Provides a browser-based dashboard for route optimization results.
+- Includes automated tests for API behavior, optimization, and station matching.
 
 ## Technology Stack
 
-- Python
+- Python 3.13
 - Django
 - Django REST Framework
 - SQLite
 - Geoapify APIs
+- HTML, CSS, and JavaScript
 
 ## Requirements
 
@@ -34,7 +38,7 @@ The application uses Geoapify for geocoding, routing, and fuel station discovery
 Clone the repository:
 
     git clone https://github.com/sh6932664-cell/fuel-optimizer.git
-    cd fuel_optimizer
+    cd fuel-optimizer
 
 Create and activate a virtual environment:
 
@@ -67,15 +71,35 @@ Import the supplied fuel station dataset:
 
     python manage.py import_stations fuel-prices-for-be-assessment.csv
 
-## Run the API
+## Running the Application
+
+Start the Django development server:
 
     python manage.py runserver
 
-The API will be available at:
+The application will be available at:
 
     http://127.0.0.1:8000/
 
-## API Usage
+## Browser Dashboard
+
+Open the dashboard in your browser:
+
+    http://127.0.0.1:8000/api/dashboard/
+
+The dashboard allows users to:
+
+- Enter starting and destination locations.
+- Submit route optimization requests.
+- View calculated route distance.
+- View estimated fuel consumption.
+- Review matched fuel stations and their prices.
+- View recommended fuel stops.
+- Review fuel purchase costs and remaining fuel.
+
+The dashboard communicates with the existing optimization API using JavaScript Fetch requests.
+
+## API Documentation
 
 ### Optimize a Route
 
@@ -91,38 +115,49 @@ The API will be available at:
 
     {
         "start": "New York, NY, USA",
-        "destination": "Philadelphia, PA, USA"
+        "destination": "Chicago, IL, USA"
     }
 
-### Response
+### Response Structure
 
-The successful response contains:
+A successful response contains:
 
-- `route`: start, destination, distance, travel time, and route geometry.
-- `fuel`: fuel economy, maximum range, estimated fuel consumption, and estimated consumption cost.
-- `stations`: matched fuel stations, prices, and positions along the route.
-- `optimization`: recommended fuel stops, additional fuel expenditure, and remaining fuel.
+- `route`: Starting location, destination, distance, travel time, and route geometry.
+- `fuel`: Fuel economy, maximum range, estimated fuel consumption, and estimated consumption cost.
+- `stations`: Matched fuel stations, prices, and positions along the route.
+- `optimization`: Recommended fuel stops, additional fuel purchase cost, and remaining fuel.
 
-The estimated consumption cost is calculated using the cheapest matched station price. It is an estimate, not the actual cost of purchasing fuel.
+### Cost Calculation
+
+The estimated consumption cost is calculated by multiplying estimated fuel consumption by the cheapest matched station price.
+
+The additional fuel purchase cost represents the estimated cost of fuel purchased at the recommended stops.
+
+These are different calculations. The consumption estimate is not the actual purchase expenditure.
 
 ## Fuel Optimization Assumptions
 
 - Maximum vehicle range: 500 miles.
 - Fuel economy: 10 miles per gallon.
 - Tank capacity: 50 gallons.
-- Initial fuel level: full tank by default.
+- Initial fuel level: Full tank by default.
 - Fuel stations must be within 1 mile of the route.
 - Fuel stops are selected to reduce additional fuel expenditure while respecting vehicle range.
 
-## Running Tests
+## Testing
 
-Run the routing and fuel optimization tests:
+Run all automated tests:
 
-    python manage.py test routing
+    python manage.py test
 
 Run Django system checks:
 
     python manage.py check
+
+Latest verification:
+
+- 13 automated tests passed.
+- No Django system-check issues.
 
 ## Project Structure
 
@@ -131,6 +166,9 @@ Run Django system checks:
         urls.py
 
     routing/
+        templates/
+            routing/
+                dashboard.html
         optimization.py
         serializers.py
         services.py
@@ -147,6 +185,7 @@ Run Django system checks:
     fuel-prices-for-be-assessment.csv
     manage.py
     requirements.txt
+    README.md
 
 ## External Services
 
@@ -155,6 +194,8 @@ This project uses Geoapify services for:
 - Address geocoding
 - Route calculation
 - Fuel station discovery along route geometry
+
+External service availability and network connectivity may affect live API requests.
 
 ## License
 

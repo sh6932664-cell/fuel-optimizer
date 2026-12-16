@@ -1,5 +1,5 @@
 import traceback
-
+from django.shortcuts import render
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
@@ -155,3 +155,6 @@ def optimize_route(request):
             },
             status=status.HTTP_502_BAD_GATEWAY,
         )
+
+def dashboard(request):
+    return render(request, "routing/dashboard.html")

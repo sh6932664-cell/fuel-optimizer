@@ -1,0 +1,498 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Fuel Optimizer Dashboard</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #f1f5f9;
+            color: #1e293b;
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+        }
+
+        h1 {
+            color: #0f172a;
+        }
+
+        .panel, .card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 18px;
+            box-shadow: 0 2px 8px #00000010;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            margin: 8px 0;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 16px;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 10px;
+            background: #2563eb;
+            color: white;
+            border: 0;
+            border-radius: 7px;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        button:disabled {
+            opacity: .6;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(
+                auto-fit,
+                minmax(180px, 1fr)
+            );
+            gap: 12px;
+        }
+
+        .value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2563eb;
+        }
+
+        .muted {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 550px;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: left;
+        }
+
+        th {
+            background: #f8fafc;
+        }
+
+        #results, #error {
+            display: none;
+        }
+
+        #error {
+            color: #b91c1c;
+            background: #fee2e2;
+            padding: 14px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            overflow-wrap: anywhere;
+        }
+
+        .info {
+            line-height: 1.7;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Fuel Optimizer</h1>
+
+    <p class="muted">
+        Route planning and cost-effective fuel stops
+    </p>
+
+    <div class="panel">
+
+        <h2>Plan Your Route</h2>
+
+        <form id="routeForm">
+
+            <label>Starting location</label>
+
+            <input
+                id="start"
+                value="New York, NY, USA"
+                required
+            >
+
+            <label>Destination</label>
+
+            <input
+                id="destination"
+                value="Chicago, IL, USA"
+                required
+            >
+
+            <button id="submitButton" type="submit">
+                Optimize Route
+            </button>
+
+        </form>
+
+    </div>
+
+    <div id="error"></div>
+
+    <div id="results">
+
+        <h2>Route Overview</h2>
+
+        <div class="grid">
+
+            <div class="card">
+                <p class="muted">Route Distance</p>
+                <div class="value" id="distance">-</div>
+            </div>
+
+            <div class="card">
+                <p class="muted">Fuel Consumed</p>
+                <div class="value" id="consumption">-</div>
+            </div>
+
+            <div class="card">
+                <p class="muted">Matched Stations</p>
+                <div class="value" id="stationCount">-</div>
+            </div>
+
+            <div class="card">
+                <p class="muted">Recommended Stops</p>
+                <div class="value" id="stopCount">-</div>
+            </div>
+
+            <div class="card">
+                <p class="muted">Estimated Consumption Cost</p>
+                <div class="value" id="fuelCost">-</div>
+            </div>
+
+            <div class="card">
+                <p class="muted">Additional Fuel Purchase Cost</p>
+                <div class="value" id="purchaseCost">-</div>
+            </div>
+
+            <div class="card">
+                <p class="muted">Remaining Fuel</p>
+                <div class="value" id="remainingFuel">-</div>
+            </div>
+
+        </div>
+
+        <div class="card">
+
+            <h2>Recommended Fuel Stops</h2>
+
+            <div class="table-wrap">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Station</th>
+                            <th>Distance</th>
+                            <th>Price / Gallon</th>
+                            <th>Fuel Purchased</th>
+                            <th>Cost</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="stopsTable"></tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+        <div class="card">
+
+            <h2>Matched Fuel Stations</h2>
+
+            <div class="table-wrap">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Station</th>
+                            <th>Address</th>
+                            <th>City</th>
+                            <th>State</th>
+                            <th>Price / Gallon</th>
+                            <th>Distance Along Route</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="stationsTable"></tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+        <div class="card">
+
+            <h2>Fuel Information</h2>
+
+            <div class="info">
+                <p id="economy"></p>
+                <p id="maxRange"></p>
+                <p id="fuelInfo"></p>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+const form = document.getElementById("routeForm");
+
+const button = document.getElementById("submitButton");
+
+const results = document.getElementById("results");
+
+const errorBox = document.getElementById("error");
+
+
+function number(value) {
+    return Number(value || 0).toFixed(2);
+}
+
+
+function money(value) {
+    return "$" + Number(value || 0).toFixed(2);
+}
+
+
+function cell(value) {
+    const td = document.createElement("td");
+
+    td.textContent = value ?? "-";
+
+    return td;
+}
+
+
+function renderTable(elementId, rows, columns) {
+
+    const body = document.getElementById(elementId);
+
+    body.replaceChildren();
+
+    if (!rows.length) {
+        const tr = document.createElement("tr");
+        const td = cell("No records found.");
+
+        td.colSpan = columns.length;
+
+        tr.appendChild(td);
+        body.appendChild(tr);
+
+        return;
+    }
+
+    rows.forEach(item => {
+
+        const tr = document.createElement("tr");
+
+        columns.forEach(column => {
+            tr.appendChild(cell(column(item)));
+        });
+
+        body.appendChild(tr);
+
+    });
+
+}
+
+
+form.addEventListener("submit", async event => {
+
+    event.preventDefault();
+
+    results.style.display = "none";
+    errorBox.style.display = "none";
+
+    button.disabled = true;
+    button.textContent = "Calculating route...";
+
+    try {
+
+        const response = await fetch("/api/optimize/", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+
+                start: document.getElementById("start").value,
+
+                destination: document.getElementById("destination").value
+
+            })
+
+        });
+
+
+        const data = await response.json();
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                data.error || JSON.stringify(data)
+            );
+
+        }
+
+
+        const route = data.route || {};
+
+        const fuel = data.fuel || {};
+
+        const optimization = data.optimization || {};
+
+        const stations = data.stations || [];
+
+        const stops = optimization.stops || [];
+
+
+        // Route overview
+
+        document.getElementById("distance").textContent =
+            number(route.distance_miles) + " mi";
+
+
+        document.getElementById("consumption").textContent =
+            number(fuel.estimated_consumption_gallons) + " gal";
+
+
+        document.getElementById("stationCount").textContent =
+            stations.length;
+
+
+        document.getElementById("stopCount").textContent =
+            stops.length;
+
+
+        document.getElementById("fuelCost").textContent =
+            money(fuel.estimated_consumption_cost);
+
+
+        document.getElementById("purchaseCost").textContent =
+            money(optimization.additional_fuel_cost);
+
+
+        document.getElementById("remainingFuel").textContent =
+            number(optimization.fuel_remaining_gallons) + " gal";
+
+
+        // Recommended fuel stops
+
+        renderTable("stopsTable", stops, [
+
+            item => item.station,
+
+            item => number(item.distance_along_route) + " mi",
+
+            item => money(item.price_per_gallon),
+
+            item => number(item.gallons_purchased) + " gal",
+
+            item => money(item.cost)
+
+        ]);
+
+
+        // Matched fuel stations
+
+        renderTable("stationsTable", stations, [
+
+            item => item.name,
+
+            item => item.address,
+
+            item => item.city,
+
+            item => item.state,
+
+            item => money(item.price),
+
+            item => number(item.distance_along_route) + " mi"
+
+        ]);
+
+
+        // Fuel information
+
+        document.getElementById("economy").textContent =
+            "Fuel economy: " + fuel.economy_mpg + " MPG";
+
+
+        document.getElementById("maxRange").textContent =
+            "Maximum vehicle range: " +
+            fuel.maximum_range_miles + " miles";
+
+
+        document.getElementById("fuelInfo").textContent =
+            fuel.cost_estimation_basis || "";
+
+
+        results.style.display = "block";
+
+
+    } catch (error) {
+
+        errorBox.textContent = error.message;
+
+        errorBox.style.display = "block";
+
+    } finally {
+
+        button.disabled = false;
+
+        button.textContent = "Optimize Route";
+
+    }
+
+});
+
+</script>
+
+</body>
+</html>
